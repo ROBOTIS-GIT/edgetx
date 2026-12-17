@@ -1,0 +1,19 @@
+# Copyright (C) 2026 ROBOTIS CO., LTD.
+#
+# SPDX-License-Identifier: GPL-2.0-only
+#
+# Author: Eunsung Kim
+
+name: ${EDGETX_K1_COMPOSE_PROJECT_NAME:-edgetx_k1_firmware}
+
+services:
+  edgetx:
+    container_name: ${EDGETX_K1_CONTAINER_NAME:-edgetx_k1_builder}
+    image: ghcr.io/edgetx/edgetx-dev:2.10.0
+    working_dir: /src
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+    tty: true
+    stdin_open: true
+    volumes:
+      - ../:/src
+    command: bash -lc "while sleep 3600; do :; done"

@@ -1,0 +1,13 @@
+# Copyright (C) 2026 ROBOTIS CO., LTD.
+#
+# SPDX-License-Identifier: GPL-2.0-only
+#
+# Author: Eunsung Kim
+
+services:
+  edgetx:
+    volumes:
+      - type: bind
+        source: ${EDGETX_K1_PARENT_GIT_DIR:?set EDGETX_K1_PARENT_GIT_DIR to the parent repository .git directory}
+        target: /.git
+        read_only: true

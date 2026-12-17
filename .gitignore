@@ -1,0 +1,19 @@
+# Modified by ROBOTIS for AI Sapiens K1.
+# Date: 2026-12-17
+
+/.*project
+/.settings
+/.autotools
+/*.user
+/*.user.*
+/doc/
+build*/
+cmake-build-*/
+/pocket-*.bin
+/debian/
+/*.vscode
+radio/src/tests/googletest*
+radio/src/tests/gtest*.tar.gz
+.editorconfig
+.cache
+compile_commands.json
