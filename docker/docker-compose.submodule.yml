@@ -1,0 +1,9 @@
+# Modified by ROBOTIS for AI Sapiens K1 on 2026-12-21.
+# Author: Eunsung Kim
+services:
+  edgetx:
+    volumes:
+      - type: bind
+        source: ${EDGETX_K1_PARENT_GIT_DIR:?set EDGETX_K1_PARENT_GIT_DIR to the parent repository .git directory}
+        target: /.git
+        read_only: true

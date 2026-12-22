@@ -1,51 +1,66 @@
-[![GitHub release (latest by date)](https://img.shields.io/github/v/release/Edgetx/edgetx)](https://github.com/EdgeTX/edgetx/releases/latest)
-[![GitHub all releases](https://img.shields.io/github/downloads/EdgeTX/edgetx/total)](https://github.com/EdgeTX/edgetx/releases)
-[![GitHub license](https://img.shields.io/github/license/Edgetx/edgetx)](https://github.com/EdgeTX/edgetx/blob/main/LICENSE)
-[![Commit Tests](https://github.com/EdgeTX/edgetx/actions/workflows/build_fw.yml/badge.svg)](https://github.com/EdgeTX/edgetx/actions/workflows/build_fw.yml)
-[![GitHub CodesSpaces ready-to-code](https://img.shields.io/badge/GitHub%20CodesSpaces-ready--to--code-blue?logo=github)](https://codespaces.new/EdgeTX/edgetx)
-[![Conventional Commits](https://img.shields.io/badge/Conventional%20Commits-1.0.0-%23FE5196?logo=conventionalcommits&logoColor=white)](https://conventionalcommits.org)
-[![Discord](https://img.shields.io/discord/839849772864503828.svg?label=&logo=discord&logoColor=ffffff&color=7389D8&labelColor=6A7EC2)](https://discord.gg/wF9wUKnZ6H)
-[![Support us on OpenCollective](https://img.shields.io/opencollective/all/edgetx)](https://opencollective.com/edgetx)
+# ROBOTIS AI Sapiens K1 RadioMaster Pocket Firmware
 
+This repository contains the RadioMaster Pocket firmware for the ROBOTIS AI Sapiens K1 platform. It is a custom branch of [EdgeTX v2.12.6](https://github.com/EdgeTX/edgetx/releases/tag/v2.12.6) that adds motion selection, an emergency stop request, and robot battery and link status to the transmitter. ROBOTIS maintains this branch. It is not an official EdgeTX release.
 
-<p align="center">
-<a href="https://raw.githubusercontent.com/EdgeTX/edgetx.github.io/master/docs/assets/logo.png"><img src="https://raw.githubusercontent.com/EdgeTX/edgetx.github.io/master/docs/assets/logo.png" align="center" height="150" width="150" ></a>
+> **For the AI Sapiens K1 only. Do not use this firmware for aircraft.**
+> Read [Safety](#safety) before you install it.
 
-# Welcome to EdgeTX!
-**The cutting edge open-source firmware for your R/C radio!**
+For product information and documentation, visit:
+  - [AI Sapiens](https://www.robotis.com/en/product/ecosystem-aisapiens.php)
+  - [Documentation for AI Sapiens](https://docs.robotis.com/docs/systems/aisapiens/introduction)
 
+To install the firmware and the matching SD card files, visit:
+  - [AI Sapiens K1 RadioMaster SD Card Package](https://github.com/ROBOTIS-GIT/radiomaster_sdcard)
 
-### About EdgeTX
-EdgeTX is the cutting edge of OpenTX. It is the place where innovative ideas and cutting-edge features are developed and field-tested by the enthusiasts of our hobby. EdgeTX is a community project – ideas from the community, developed by the community, and enjoyed by the community! The community will always have a say in what EdgeTX is and what EdgeTX will be in the future. Without community feedback and involvement EdgeTX cannot exist.
+To explore the ROS 2 packages for the AI Sapiens, visit:
+  - [AI Sapiens ROS 2 Packages](https://github.com/ROBOTIS-GIT/ai_sapiens)
 
-### Community
-- [Discord](https://discord.gg/wF9wUKnZ6H)   
+For usage instructions and demonstrations, check out:
+  - [Tutorial Videos](https://www.youtube.com/@ROBOTISOpenSourceTeam)
 
-- [Facebook](https://www.facebook.com/groups/edgetx)
+To learn more about EdgeTX, visit:
+  - [EdgeTX](https://github.com/EdgeTX/edgetx)
+  - [EdgeTX User Manual](https://manual.edgetx.org/)
 
-- [Github Discussions](https://github.com/EdgeTX/edgetx/discussions)
-  
-### Navigation Links
+## K1 features
 
-- [Community Guidelines](https://github.com/EdgeTX/edgetx.github.io/wiki/Community-Guidlines)
+| Feature | Control or display | Output |
+| --- | --- | --- |
+| Emergency stop request | Push both horizontal trims outward for 0.5 s. Release them, then hold for 3 s to clear. | CH12: 2000 us stop, 1000 us released, 1500 us until the first gesture |
+| Motion selection | Press the roller to edit, then turn it. 200 slots, named in `RADIO/k1-modes.txt`. | CH11: `1000 + 5 * slot` us |
+| Requested mode | SC and SB. The main screen shows Damping, ReadyPose, Locomotion or the selected motion. | CH6, CH7 |
+| Robot status | Battery and link state on the main screen and the TELE pages | - |
+| USB | Mass storage, joystick and serial through TinyUSB | - |
 
-- [Installation Guide](https://manual.edgetx.org/installing-and-updating-edgetx/update-from-opentx-to-edgetx)
+The screen shows what the transmitter requests. It does not confirm the state of the robot. Selecting a slot does not add a motion to the robot.
 
-- [Installation Video](https://www.youtube.com/watch?v=Y9OvW9XCjOs)
+## Build
 
-- [Reporting Issues / Requesting features](https://github.com/EdgeTX/edgetx/issues/new/choose)
+Docker Compose v2 and Git are required.
 
-- [Lua Documentation Site](https://luadoc.edgetx.org/)
-  
-- Buddy: [Info](https://github.com/EdgeTX/buddy) - [Downloads](https://github.com/EdgeTX/buddy/releases) 
+```bash
+git clone --recursive https://github.com/ROBOTIS-GIT/edgetx.git
+cd edgetx
+git checkout <firmware.commit from manifest.json in the SD card package>
+git submodule update --init --recursive
+./docker/container.sh build SNPR50A0000
+```
 
-- SD Card: [Info](https://github.com/EdgeTX/edgetx-sdcard) - [Downloads](https://github.com/EdgeTX/edgetx-sdcard/releases)
+Replace `SNPR50A0000` with the serial number of your transmitter. The output is `build-k1-docker/arm-none-eabi/firmware.bin`, which contains the bootloader and the firmware. This branch supports the RadioMaster Pocket only; other STM32F4 radios stop with a CMake error. See the [build guide](docker/README.md) for the tests and the reproducible build settings.
 
-- Sound Packs:  [Info](https://github.com/EdgeTX/edgetx-sdcard-sounds) - [Downloads](https://github.com/EdgeTX/edgetx-sdcard-sounds/releases)
+## Safety
 
-- [Development Wiki](https://github.com/EdgeTX/edgetx/wiki) - [Docker Build Environment](https://github.com/EdgeTX/build-edgetx)
+- The stop request is not an independent safety device. Always keep the physical e-stop of the robot within reach.
+- The transmitter saves the last stop request on the SD card and sends it again after a power cycle. Without a saved stop, CH12 stays at 1500 us, which neither sets nor clears a stop.
+- If the robot controller restarts, it forgets the transmitter stop until the link returns.
+- Disconnect the drive power of the robot before you update, restart or test the transmitter.
 
+## Support
 
-## Acknowledgements
-Some icon assets provided by [ICONS8](https://icons8.com).</br>
-Lua Documentation site powered with the kind support of [GitBook](https://www.gitbook.com).
+Report problems with this branch in the [issues of this repository](https://github.com/ROBOTIS-GIT/edgetx/issues), not to the EdgeTX project. Include the version shown in **SYS > VERSION**. Do not post the serial number of your transmitter or a backup of its SD card.
+
+## License
+
+EdgeTX and the ROBOTIS changes to it are licensed under the [GNU General Public License v2.0](LICENSE). Bundled components keep their own licenses. See [NOTICE.md](NOTICE.md).
+
+Some icon assets are provided by [ICONS8](https://icons8.com).

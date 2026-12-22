@@ -1,5 +1,6 @@
 /*
  * Copyright (C) EdgeTX
+ * Modified by ROBOTIS for AI Sapiens K1 on 2026-12-21.
  *
  * Based on code named
  *   opentx - https://github.com/opentx/opentx
@@ -26,6 +27,7 @@
 #include "hal/audio_driver.h"
 
 #include "edgetx.h"
+#include "k1.h"
 #include "lua/lua_states.h"
 
 #if defined(COLORLCD)
@@ -362,6 +364,7 @@ void periodicTick_1s() { checkBattery(); }
 void periodicTick_10s()
 {
   checkBatteryAlarms();
+  k1CheckBatteryAlarm();
 #if defined(LUA)
   checkLuaMemoryUsage();
 #endif
@@ -519,6 +522,10 @@ void guiMain(event_t evt)
     }
   }
 
+  if (k1DrawOverlay()) {
+    refreshNeeded = true;
+  }
+
   if (refreshNeeded) lcdRefresh();
 
   if (mainRequestFlags & (1u << REQUEST_SCREENSHOT)) {
@@ -538,6 +545,7 @@ void perMain()
   DEBUG_TIMER_START(debugTimerPerMain1);
 
   checkSpeakerVolume();
+  k1SaveStop();
 
   if (!usbPlugged() || (getSelectedUsbMode() == USB_UNSELECTED_MODE)) {
     checkStorageUpdate();
@@ -562,6 +570,10 @@ void perMain()
 
   checkBacklight();
 
+#if defined(STATUS_LED_OVERRIDE)
+  statusLedTick();
+#endif
+
 #if defined(USE_HATS_AS_KEYS)
   checkHatsAsKeys();
 #endif
@@ -576,6 +588,7 @@ void perMain()
 #else
     lcdClear();
     menuMainView(0);
+    k1DrawOverlay();
     lcdRefresh();
 #endif
     return;
@@ -605,6 +618,7 @@ void perMain()
     // disable access to menus
     lcdClear();
     menuMainView(0);
+    k1DrawOverlay();
     lcdRefresh();
 #endif
     return;

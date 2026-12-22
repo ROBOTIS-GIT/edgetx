@@ -1,3 +1,4 @@
+# Modified by ROBOTIS for AI Sapiens K1 on 2026-12-21.
 /.*project
 /.settings
 /.autotools
@@ -6,6 +7,7 @@
 /doc/
 /build*/
 /cmake-build-*/
+/pocket-*.bin
 /debian/
 /*.vscode
 radio/src/tests/googletest*

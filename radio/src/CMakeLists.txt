@@ -1,3 +1,4 @@
+# Modified by ROBOTIS for AI Sapiens K1 on 2026-12-21.
 include(CMakeForceCompiler)
 include(Bitmaps)
 
@@ -86,6 +87,11 @@ set(RTOS_DIR ${THIRDPARTY_DIR}/FreeRTOS)
 set(FATFS_DIR ${THIRDPARTY_DIR}/FatFs)
 set(RADIO_BIN_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 
+if(PCB STREQUAL X7 AND PCBREV STREQUAL POCKET)
+  set(K1_POCKET ON)
+  # Use the actual base version and keep the selfbuild suffix for K1 builds.
+  set(VERSION_PREFIX "")
+endif()
 configure_file(stamp.h.in stamp.h @ONLY)
 
 if(PCB STREQUAL X12S OR PCB STREQUAL X10)
@@ -183,6 +189,16 @@ add_definitions(-DTRANSLATION_IS_RTL=${TRANSLATION_IS_RTL})
 set(SRC ${SRC} debug.cpp)
 
 add_definitions(-DFLAVOUR="${FLAVOUR}")
+if(K1_POCKET)
+  set(K1_BOOT_NAME "SNPR50A0000" CACHE STRING "K1 Pocket startup serial")
+  if(NOT K1_BOOT_NAME MATCHES "^SNPR50A[0-9][0-9][0-9][0-9]$")
+    message(FATAL_ERROR "K1_BOOT_NAME must match SNPR50A followed by exactly four digits")
+  endif()
+  add_definitions(-DK1_POCKET -DK1_BOOT_NAME="${K1_BOOT_NAME}")
+  list(APPEND SRC k1.cpp)
+  # Keep the full K1 feature set inside the F407xE's 512 KiB of flash.
+  set(USE_FW_LTO ON)
+endif()
 
 include_directories(${CMAKE_CURRENT_SOURCE_DIR})
 include_directories(${CMAKE_CURRENT_BINARY_DIR})

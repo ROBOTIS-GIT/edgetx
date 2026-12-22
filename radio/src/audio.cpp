@@ -1,5 +1,6 @@
 /*
  * Copyright (C) EdgeTX
+ * Modified by ROBOTIS for AI Sapiens K1 on 2026-12-21.
  *
  * Based on code named
  *   opentx - https://github.com/opentx/opentx
@@ -154,6 +155,9 @@ const char * const audioFilenames[] = {
   "swalert",
   "baddata",
   "lowbatt",
+#if defined(K1_POCKET)
+  "robot_battery_low",
+#endif
   "inactiv",
   "rssi_org",
   "rssi_red",
@@ -202,7 +206,14 @@ const char * const audioFilenames[] = {
   "mixwarn3",
   "timovr1",
   "timovr2",
-  "timovr3"
+  "timovr3",
+#if defined(K1_POCKET)
+  "robot_battery_10",
+  "robot_battery_20",
+  "robot_battery_30",
+  "robot_battery_40",
+  "robot_battery_50",
+#endif
 };
 
 constexpr unsigned int MAX_SWITCH_POSITIONS =
@@ -962,6 +973,9 @@ void audioEvent(unsigned int index)
         audioQueue.playTone(2250, 80, 20, PLAY_REPEAT(2));
         break;
       case AU_TX_BATTERY_LOW:
+#if defined(K1_POCKET)
+      case AU_ROBOT_BATTERY_LOW:
+#endif
         audioQueue.playTone(1950, 160, 20, PLAY_REPEAT(2), 1);
         audioQueue.playTone(2550, 160, 20, PLAY_REPEAT(2), -1);
         break;

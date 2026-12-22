@@ -16,3 +16,7 @@
 	path = radio/src/thirdparty/uf2
 	url = https://github.com/microsoft/uf2.git
 	shallow = true
+[submodule "radio/src/thirdparty/tinyusb"]
+	path = radio/src/thirdparty/tinyusb
+	url = https://github.com/hathach/tinyusb.git
+	shallow = true

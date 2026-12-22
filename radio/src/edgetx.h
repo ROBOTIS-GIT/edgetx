@@ -1,5 +1,6 @@
 /*
  * Copyright (C) EdgeTX
+ * Modified by ROBOTIS for AI Sapiens K1 on 2026-12-21.
  *
  * Based on code named
  *   opentx - https://github.com/opentx/opentx
@@ -33,10 +34,6 @@
 #endif
 
 #include "board.h"
-
-#if !defined(SIMU)
-#include "usbd_msc_conf.h"
-#endif
 
 #if defined(COLORLCD)
   #include "libopenui.h"
@@ -476,6 +473,9 @@ enum AUDIO_SOUNDS {
   AU_SWITCH_ALERT,
   AU_BAD_RADIODATA,
   AU_TX_BATTERY_LOW,
+#if defined(K1_POCKET)
+  AU_ROBOT_BATTERY_LOW,
+#endif
   AU_INACTIVITY,
   AU_RSSI_ORANGE,
   AU_RSSI_RED,
@@ -525,6 +525,13 @@ enum AUDIO_SOUNDS {
   AU_TIMER1_ELAPSED,
   AU_TIMER2_ELAPSED,
   AU_TIMER3_ELAPSED,
+#if defined(K1_POCKET)
+  AU_ROBOT_BATTERY_10,
+  AU_ROBOT_BATTERY_20,
+  AU_ROBOT_BATTERY_30,
+  AU_ROBOT_BATTERY_40,
+  AU_ROBOT_BATTERY_50,
+#endif
 
   AU_SPECIAL_SOUND_FIRST,
   AU_SPECIAL_SOUND_BEEP1 = AU_SPECIAL_SOUND_FIRST,
@@ -574,7 +581,11 @@ constexpr uint8_t OPENTX_START_NO_SPLASH = 0x01;
 constexpr uint8_t OPENTX_START_NO_CALIBRATION = 0x02;
 constexpr uint8_t OPENTX_START_NO_CHECKS = 0x04;
 
-#if defined(STATUS_LEDS)
+#if defined(STATUS_LED_OVERRIDE)
+  #define LED_ERROR_BEGIN()            statusLedBeginError()
+  #define LED_ERROR_END()              statusLedEndError()
+  #define LED_BIND()                   ledBlue()
+#elif defined(STATUS_LEDS)
   #define LED_ERROR_BEGIN()            ledRed()
   // Green "ready to use" if available, unless overridden by user or mfg preference
 #if !defined(POWER_LED_BLUE) && (defined(LED_GREEN_GPIO) || defined(LED_STRIP_GPIO))

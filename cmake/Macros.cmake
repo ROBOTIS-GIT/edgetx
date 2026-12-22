@@ -1,9 +1,16 @@
+# Modified by ROBOTIS for AI Sapiens K1 on 2026-12-21.
 find_package(Git)
 
 macro(git_id RESULT)
   set(${RESULT} 0)
   if (GIT_FOUND AND EXISTS "${PROJECT_SOURCE_DIR}/.git")
-    execute_process(COMMAND "${GIT_EXECUTABLE}" "--git-dir=${PROJECT_SOURCE_DIR}/.git" "rev-parse" "--short=8" "HEAD" OUTPUT_VARIABLE proc_out ERROR_VARIABLE proc_err)
+    if(PCB STREQUAL X7 AND PCBREV STREQUAL POCKET)
+      execute_process(COMMAND "${GIT_EXECUTABLE}" -C "${PROJECT_SOURCE_DIR}"
+                      describe --always --abbrev=8 --match= --dirty
+                      OUTPUT_VARIABLE proc_out ERROR_VARIABLE proc_err)
+    else()
+      execute_process(COMMAND "${GIT_EXECUTABLE}" "--git-dir=${PROJECT_SOURCE_DIR}/.git" "rev-parse" "--short=8" "HEAD" OUTPUT_VARIABLE proc_out ERROR_VARIABLE proc_err)
+    endif()
     if(proc_err)
       message(WARNING "Git failed with error: ${proc_err}")
     else()

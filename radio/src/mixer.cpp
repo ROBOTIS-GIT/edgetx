@@ -1,5 +1,6 @@
 /*
  * Copyright (C) EdgeTX
+ * Modified by ROBOTIS for AI Sapiens K1 on 2026-12-21.
  *
  * Based on code named
  *   opentx - https://github.com/opentx/opentx
@@ -25,6 +26,7 @@
 #include "switches.h"
 #include "input_mapping.h"
 #include "mixes.h"
+#include "k1.h"
 
 #include "hal/adc_driver.h"
 #include "hal/trainer_driver.h"
@@ -1254,6 +1256,10 @@ void evalMixes(uint8_t tick10ms)
 
   //========== LIMITS ===============
   for (uint8_t i=0; i<MAX_OUTPUT_CHANNELS; i++) {
+#if defined(K1_POCKET)
+    // Only k1Wakeup publishes CH12. Never expose a saved GV2 between writes.
+    if (i == K1_CHANNEL) continue;
+#endif
     // chans[i] holds data from mixer.   chans[i] = v*weight => 1024*256
     // later we multiply by the limit (up to 100) and then we need to normalize
     // at the end chans[i] = chans[i]/256 =>  -1024..1024
@@ -1267,6 +1273,8 @@ void evalMixes(uint8_t tick10ms)
 
     channelOutputs[i] = value;  // copy consistent word to int-level
   }
+
+  k1Wakeup(tick10ms != 0);
 
   if (tick10ms && flightModesFade) {
     uint16_t tick_delta = delta * tick10ms;

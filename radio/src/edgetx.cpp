@@ -1,5 +1,6 @@
 /*
  * Copyright (C) EdgeTX
+ * Modified by ROBOTIS for AI Sapiens K1 on 2026-12-21.
  *
  * Based on code named
  *   opentx - https://github.com/opentx/opentx
@@ -29,6 +30,7 @@
 #endif
 
 #include "edgetx.h"
+#include "k1.h"
 #include "io/frsky_firmware_update.h"
 #include "hal/adc_driver.h"
 #include "hal/switch_driver.h"
@@ -384,6 +386,9 @@ void generalDefault()
   generalDefaultUILanguage();
   g_eeGeneral.ttsLanguage[0] = 'e';
   g_eeGeneral.ttsLanguage[1] = 'n';
+#if defined(K1_POCKET)
+  g_eeGeneral.dontPlayHello = 1;
+#endif
   g_eeGeneral.wavVolume = 2;
   g_eeGeneral.backgroundVolume = 1;
 
@@ -702,10 +707,12 @@ void checkAll(bool isBootCheck)
 {
   checkSDfreeStorage();
 
+#if !defined(K1_POCKET)
   // we don't check the throttle stick if the radio is not calibrated
   if (g_eeGeneral.chkSum == evalChkSum()) {
     checkThrottleStick();
   }
+#endif
 
   checkSwitches();
   checkFailsafe();
@@ -955,6 +962,10 @@ void alert(const char * title, const char * msg , uint8_t sound)
 void checkTrims()
 {
   event_t event = getTrimEvent();
+#if defined(K1_POCKET)
+  // The mixer samples raw trim buttons. Consume native trim events only.
+  if (event) return;
+#endif
   // Only use press and repeat trim events
   if (event && (IS_KEY_FIRST(event) || IS_KEY_REPT(event))) {
     int8_t k = EVT_KEY_MASK(event);
@@ -1140,6 +1151,7 @@ void edgeTxClose(uint8_t shutdown)
 
   logsClose();
 
+  k1SaveStop();
   storageFlushCurrentModel();
 
   if (sessionTimer > 0) {
@@ -1545,6 +1557,7 @@ void edgeTxInit()
 #else
   storageReadAll();
 #endif
+  k1Init();
 
 #if defined(GUI) && !defined(COLORLCD) && defined(STARTUP_ANIMATION)
   // Re-apply in case the early radio settings read failed
@@ -1587,7 +1600,9 @@ void edgeTxInit()
 
 #if defined(GUI)
     if (!calibration_needed && !(startOptions & OPENTX_START_NO_SPLASH)) {
+#if !defined(K1_POCKET)
       if (!g_eeGeneral.dontPlayHello) AUDIO_HELLO();
+#endif
 
       waitSplash();
     }

@@ -1,5 +1,6 @@
 /*
  * Copyright (C) EdgeTX
+ * Modified by ROBOTIS for AI Sapiens K1 on 2026-12-21.
  *
  * Based on code named
  *   opentx - https://github.com/opentx/opentx
@@ -23,7 +24,9 @@
 
 #include <ctype.h>
 #include <stdio.h>
+#include <string.h>
 #include "edgetx.h"
+#include "k1.h"
 #include "stamp.h"
 #include "lua_api.h"
 #include "api_filesystem.h"
@@ -907,6 +910,59 @@ static int luaGetSourceValue(lua_State * L)
   }
   return 3;
 }
+
+#if defined(K1_POCKET)
+// Read-only. The mixer owns the latch; the GUI draws it over Lua as well.
+static int luaGetK1EstopState(lua_State * L)
+{
+  lua_pushboolean(L, k1IsActive());
+  return 1;
+}
+
+static int luaGetSourceAge(lua_State * L)
+{
+  int src = MIXSRC_NONE;
+  if (lua_isnumber(L, 1)) {
+    src = luaL_checkinteger(L, 1);
+  }
+  else {
+    const char * name = luaL_checkstring(L, 1);
+    LuaField field;
+    bool found = luaFindFieldByName(name, field);
+    if (found) {
+      src = field.id;
+    }
+  }
+
+  bool valid = true;
+  getValue(src, &valid);
+  if (!valid) {
+    return 0;
+  }
+
+  if (src >= MIXSRC_FIRST_TELEM && src <= MIXSRC_LAST_TELEM) {
+    div_t qr = div(src - MIXSRC_FIRST_TELEM, 3);
+    TelemetryItem & item = telemetryItems[qr.quot];
+    if (!item.isAvailable()) {
+      return 0;
+    }
+
+    int delay = item.getDelaySinceLastValue();
+    if (delay < 0) {
+      lua_pushnil(L);
+    }
+    else {
+      lua_pushinteger(L, delay * 160);
+    }
+    lua_pushboolean(L, !item.isOld());
+    return 2;
+  }
+
+  lua_pushinteger(L, 0);
+  lua_pushboolean(L, true);
+  return 2;
+}
+#endif
 
 /*luadoc
 @function getRotEncSpeed()
@@ -2172,6 +2228,90 @@ static int luaGetRSSI(lua_State * L)
   return 3;
 }
 
+#if defined(K1_POCKET)
+enum {
+  LUA_STATUS_LED_OFF = 0x00,
+  LUA_STATUS_LED_RED = 0x01,
+  LUA_STATUS_LED_GREEN = 0x02,
+  LUA_STATUS_LED_BLUE = 0x04,
+};
+
+static bool luaStatusLedColorMask(const char * color, uint8_t & mask)
+{
+  if (!strcmp(color, "off")) {
+    mask = LUA_STATUS_LED_OFF;
+  }
+  else if (!strcmp(color, "red")) {
+    mask = LUA_STATUS_LED_RED;
+  }
+  else if (!strcmp(color, "green")) {
+    mask = LUA_STATUS_LED_GREEN;
+  }
+  else if (!strcmp(color, "blue")) {
+    mask = LUA_STATUS_LED_BLUE;
+  }
+  else if (!strcmp(color, "yellow")) {
+    mask = LUA_STATUS_LED_RED | LUA_STATUS_LED_GREEN;
+  }
+  else if (!strcmp(color, "cyan")) {
+    mask = LUA_STATUS_LED_GREEN | LUA_STATUS_LED_BLUE;
+  }
+  else if (!strcmp(color, "magenta")) {
+    mask = LUA_STATUS_LED_RED | LUA_STATUS_LED_BLUE;
+  }
+  else if (!strcmp(color, "white")) {
+    mask = LUA_STATUS_LED_RED | LUA_STATUS_LED_GREEN | LUA_STATUS_LED_BLUE;
+  }
+  else {
+    return false;
+  }
+
+  return true;
+}
+
+static int luaSetStatusLedOverride(lua_State * L)
+{
+  uint8_t mask = LUA_STATUS_LED_OFF;
+
+  if (lua_isnumber(L, 1)) {
+    mask = luaL_checkunsigned(L, 1) & (LUA_STATUS_LED_RED | LUA_STATUS_LED_GREEN | LUA_STATUS_LED_BLUE);
+  }
+  else {
+    const char * color = luaL_checkstring(L, 1);
+    if (!luaStatusLedColorMask(color, mask)) {
+      return luaL_error(L, "invalid status LED color");
+    }
+  }
+
+  uint32_t durationMs = luaL_optunsigned(L, 2, 1500);
+  if (durationMs < 100) {
+    durationMs = 100;
+  }
+  else if (durationMs > 10000) {
+    durationMs = 10000;
+  }
+
+#if defined(STATUS_LED_OVERRIDE)
+  statusLedSetOverride(mask, (durationMs + 9) / 10);
+  lua_pushboolean(L, true);
+#else
+  lua_pushboolean(L, false);
+#endif
+  return 1;
+}
+
+static int luaClearStatusLedOverride(lua_State * L)
+{
+#if defined(STATUS_LED_OVERRIDE)
+  statusLedClearOverride();
+  lua_pushboolean(L, true);
+#else
+  lua_pushboolean(L, false);
+#endif
+  return 1;
+}
+#endif
+
 /*luadoc
 @function loadScript(file [, mode], [,env])
 
@@ -3188,6 +3328,10 @@ LROT_BEGIN(etxlib, NULL, 0)
   LROT_FUNCENTRY( getValue, luaGetValue )
   LROT_FUNCENTRY( getOutputValue, luaGetOutputValue )
   LROT_FUNCENTRY( getSourceValue, luaGetSourceValue )
+#if defined(K1_POCKET)
+  LROT_FUNCENTRY( getK1EstopState, luaGetK1EstopState )
+  LROT_FUNCENTRY( getSourceAge, luaGetSourceAge )
+#endif
   LROT_FUNCENTRY( getTrainerStatus, luaGetTrainerStatus )
   LROT_FUNCENTRY( getRAS, luaGetRAS )
   LROT_FUNCENTRY( getTxGPS, luaGetTxGPS )
@@ -3209,6 +3353,10 @@ LROT_BEGIN(etxlib, NULL, 0)
   LROT_FUNCENTRY( defaultStick, luaDefaultStick )
   LROT_FUNCENTRY( defaultChannel, luaDefaultChannel )
   LROT_FUNCENTRY( getRSSI, luaGetRSSI )
+#if defined(K1_POCKET)
+  LROT_FUNCENTRY( setStatusLedOverride, luaSetStatusLedOverride )
+  LROT_FUNCENTRY( clearStatusLedOverride, luaClearStatusLedOverride )
+#endif
   LROT_FUNCENTRY( killEvents, luaKillEvents )
   LROT_FUNCENTRY( loadScript, luaLoadScript )
   LROT_FUNCENTRY( getUsage, luaGetUsage )

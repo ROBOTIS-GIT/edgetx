@@ -1,5 +1,6 @@
 /*
  * Copyright (C) EdgeTX
+ * Modified by ROBOTIS for AI Sapiens K1 on 2026-12-21.
  *
  * Based on code named
  *   opentx - https://github.com/opentx/opentx
@@ -251,6 +252,17 @@ void ledOff();
 void ledRed();
 void ledGreen();
 void ledBlue();
+#if defined(K1_POCKET) && defined(STATUS_LEDS) && !defined(SIMU) && !defined(BOOT)
+#define STATUS_LED_OVERRIDE
+constexpr uint8_t STATUS_LED_RED = 0x01;
+constexpr uint8_t STATUS_LED_GREEN = 0x02;
+constexpr uint8_t STATUS_LED_BLUE = 0x04;
+void statusLedSetOverride(uint8_t mask, uint16_t duration10ms);
+void statusLedClearOverride();
+void statusLedBeginError();
+void statusLedEndError();
+void statusLedTick();
+#endif
 
 // LCD driver
 #if defined(PCBX9D) || defined(PCBX9DP) || defined(PCBX9E)

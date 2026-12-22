@@ -1,5 +1,6 @@
 /*
  * Copyright (C) EdgeTX
+ * Modified by ROBOTIS for AI Sapiens K1 on 2026-12-21.
  *
  * Based on code named
  *   opentx - https://github.com/opentx/opentx
@@ -146,5 +147,64 @@ __weak void ledBlue()
 __weak uint32_t fsGetLedRGB(uint8_t index)
 {
   return rgbGetLedColor(index + CFS_LED_STRIP_START);
+}
+#endif
+
+#if defined(STATUS_LED_OVERRIDE)
+#include "timers_driver.h"
+
+static uint8_t overrideMask;
+static tmr10ms_t overrideStart;
+static tmr10ms_t overrideDuration;
+static bool errorActive;
+
+static void applyStatusLed()
+{
+  if (errorActive) {
+    ledRed();
+  }
+  else if (!overrideDuration) {
+    ledGreen();
+  }
+  else {
+    ledOff();
+    if (overrideMask & STATUS_LED_RED) GPIO_LED_GPIO_ON(LED_RED_GPIO);
+    if (overrideMask & STATUS_LED_GREEN) GPIO_LED_GPIO_ON(LED_GREEN_GPIO);
+    if (overrideMask & STATUS_LED_BLUE) GPIO_LED_GPIO_ON(LED_BLUE_GPIO);
+  }
+}
+
+void statusLedSetOverride(uint8_t mask, uint16_t duration10ms)
+{
+  overrideMask = mask;
+  overrideStart = get_tmr10ms();
+  overrideDuration = duration10ms;
+  applyStatusLed();
+}
+
+void statusLedClearOverride()
+{
+  overrideDuration = 0;
+  applyStatusLed();
+}
+
+void statusLedBeginError()
+{
+  errorActive = true;
+  applyStatusLed();
+}
+
+void statusLedEndError()
+{
+  errorActive = false;
+  applyStatusLed();
+}
+
+void statusLedTick()
+{
+  if (overrideDuration &&
+      (tmr10ms_t)(get_tmr10ms() - overrideStart) >= overrideDuration) {
+    statusLedClearOverride();
+  }
 }
 #endif

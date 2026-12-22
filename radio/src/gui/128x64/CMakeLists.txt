@@ -1,3 +1,4 @@
+# Modified by ROBOTIS for AI Sapiens K1 on 2026-12-21.
 set(GUI_SRC
   ${GUI_SRC}
   lcd.cpp
@@ -18,6 +19,10 @@ set(GUI_SRC
   view_main.cpp
   view_statistics.cpp
 )
+
+if(K1_POCKET)
+  list(APPEND GUI_SRC view_k1.cpp)
+endif()
 
 if(FLIGHT_MODES)
   set(GUI_SRC ${GUI_SRC}

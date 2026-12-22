@@ -58,7 +58,7 @@ if(NOT NATIVE_BUILD)
   target_compile_options(stm32cube_ll PRIVATE -DUSE_FULL_LL_DRIVER)
   target_include_directories(stm32cube_ll PRIVATE
     ${THIRDPARTY_DIR}/CMSIS/Device/ST/STM32F4xx/Include
-    ${THIRDPARTY_DIR}/CMSIS/Include)
+    ${THIRDPARTY_DIR}/CMSIS_4)
 
   set(FIRMWARE_SRC ${FIRMWARE_SRC} $<TARGET_OBJECTS:stm32cube_ll>)
   set(BOOTLOADER_SRC ${BOOTLOADER_SRC} $<TARGET_OBJECTS:stm32cube_ll>)
@@ -67,7 +67,7 @@ endif()
 # StdPeriph library
 set(STM32LIB_DIR ${THIRDPARTY_DIR})
 include_directories(${STM32LIB_DIR}/CMSIS/Device/ST/STM32F4xx/Include)
-include_directories(${STM32LIB_DIR}/CMSIS/Include)
+include_directories(${STM32LIB_DIR}/CMSIS_4)
 
 add_definitions(-DSTM32F4)
 

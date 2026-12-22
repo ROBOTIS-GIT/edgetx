@@ -1,5 +1,6 @@
 /*
  * Copyright (C) EdgeTX
+ * Modified by ROBOTIS for AI Sapiens K1 on 2026-12-21 and 2026-12-22.
  *
  * Based on code named
  *   opentx - https://github.com/opentx/opentx
@@ -65,7 +66,13 @@
   const char date_stamp[]   = "DATE" TAB ": " DATE;
   const char time_stamp[]   = "TIME" TAB ": " TIME;
 #else // B&W / !COLOR_LCD
-  #if defined(VERSION_TAG)
+  #if defined(K1_POCKET)
+    const char vers_stamp[] = "FW" TAB ": edgetx-" FLAVOUR
+                              "\036VERS" TAB ": " VERSION " (" GIT_STR ")"
+                              "\036K1BOOT: " K1_BOOT_NAME
+                              "\036DATE" TAB ": " DATE " " TIME
+                              "\036ROBOTIS K1 custom branch";
+  #elif defined(VERSION_TAG)
     const char vers_stamp[] = "FW" TAB ": edgetx-" FLAVOUR "\036VERS" TAB ": " WITH_FACTORY_RELEASE(VERSION_TAG) "\036NAME" ": " CODENAME "\036DATE" TAB ": " DATE " " TIME;
   #elif defined(FACTORY_RELEASE)
     const char vers_stamp[] = "FW" TAB ": edgetx-" FLAVOUR "\036VERS" TAB ": Factory (" GIT_STR ")" "\036BUILT BY : EdgeTX" "\036DATE" TAB ": " DATE " " TIME;

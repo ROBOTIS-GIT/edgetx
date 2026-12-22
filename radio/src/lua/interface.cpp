@@ -1,5 +1,6 @@
 /*
  * Copyright (C) EdgeTX
+ * Modified by ROBOTIS for AI Sapiens K1 on 2026-12-21.
  *
  * Based on code named
  *   opentx - https://github.com/opentx/opentx
@@ -554,11 +555,11 @@ int luaLoadScriptFileToState(lua_State * L, const char * filename, const char * 
 #if defined(LUA_COMPILER)
   // Check for bytecode encoding problem, eg. compiled for x64. Unfortunately Lua doesn't provide a unique error code for this. See Lua/src/lundump.c.
   if (lstatus == LUA_ERRSYNTAX && loadFileType == 2 && frLuaS == FR_OK && strstr(lua_tostring(L, -1), "precompiled")) {
-    lua_settop(L, t); // reset stack to prevent phantom error
     loadFileType = 1;
     scriptNeedsCompile = true;
     strcpy(filenameFull + fnamelen, SCRIPT_EXT);
     TRACE_ERROR("luaLoadScriptFileToState(%s, %s): Error loading script: %s\n\tRetrying with %s\n", filename, lmode, lua_tostring(L, -1), filenameFull);
+    lua_settop(L, t); // Drop only the bytecode error, after logging it.
     lstatus = luaL_loadfilex(L, filenameFull, nullptr);
   }
   if (lstatus == LUA_OK) {
@@ -898,6 +899,10 @@ static void luaLoadScripts(bool init, const char * filename = nullptr)
 
     // If Lua is not yielded, then find the next script to load
     if (luaStatus == LUA_OK) {
+#if defined(K1_POCKET)
+      // The next TELE chunk must return its own table at stack index 1.
+      lua_settop(lsScripts, 0);
+#endif
 #if defined(LUA_MODEL_SCRIPTS)
       if (ref <= SCRIPT_MIX_LAST) {
         if (luaLoadMixScript(ref)) {

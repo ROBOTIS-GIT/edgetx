@@ -1,5 +1,6 @@
 /*
  * Copyright (C) EdgeTX
+ * Modified by ROBOTIS for AI Sapiens K1 on 2026-12-22.
  *
  * Based on code named
  *   opentx - https://github.com/opentx/opentx
@@ -44,7 +45,14 @@ void menuAboutView(event_t event)
 
   lcdDrawText(1, 0, STR_ABOUTUS, DBLSIZE|INVERS);
 
-  lcdDrawText(ABOUT_INDENT, 22, ABOUT_VERSION_1, SMLSIZE);
-  lcdDrawText(ABOUT_INDENT, 38, ABOUT_VERSION_2, SMLSIZE);
-  lcdDrawText(ABOUT_INDENT, 46, ABOUT_VERSION_3, SMLSIZE);
+#if defined(K1_POCKET)
+  // The SD package verifier also reads the original build string from the BIN.
+  lcdDrawText(ABOUT_INDENT, 18, "custom branch of EdgeTX\036v" VERSION " (ROBOTIS K1)", SMLSIZE);
+  constexpr int versionY = 32;
+#else
+  constexpr int versionY = 22;
+#endif
+  lcdDrawText(ABOUT_INDENT, versionY, ABOUT_VERSION_1, SMLSIZE);
+  lcdDrawText(ABOUT_INDENT, versionY + 16, ABOUT_VERSION_2, SMLSIZE);
+  lcdDrawText(ABOUT_INDENT, versionY + 24, ABOUT_VERSION_3, SMLSIZE);
 }

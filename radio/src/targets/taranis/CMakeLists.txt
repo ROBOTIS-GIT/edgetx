@@ -1,3 +1,4 @@
+# Modified by ROBOTIS for AI Sapiens K1 on 2026-12-21.
 option(SHUTDOWN_CONFIRMATION "Shutdown confirmation" OFF)
 option(PXX1 "PXX1 protocol support" ON)
 option(PXX2 "PXX2 protocol support" OFF)
@@ -544,6 +545,9 @@ elseif ((CPU_TYPE_FULL STREQUAL STM32F407xE) OR (CPU_TYPE_FULL STREQUAL STM32F40
   if (CPU_TYPE_FULL STREQUAL STM32F407xG)
     set(TARGET_FLASH_SIZE 1M)
     add_definitions(-DSTM32F407xG)
+  elseif(K1_POCKET)
+    # CH11 is a ninth USB joystick axis. Pocket K1 uses LTO for flash space.
+    set(USBJ_EX ON)
   else()
     set(USBJ_EX OFF)
   endif()

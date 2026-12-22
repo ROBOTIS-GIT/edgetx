@@ -1,5 +1,6 @@
 /*
  * Copyright (C) EdgeTX
+ * Modified by ROBOTIS for AI Sapiens K1 on 2026-12-21.
  *
  * Based on code named
  *   opentx - https://github.com/opentx/opentx
@@ -366,6 +367,9 @@ void drawSmallSwitch(coord_t x, coord_t y, int width, unsigned int index)
 
 void menuMainView(event_t event)
 {
+#if defined(K1_POCKET)
+  menuK1MainView(event, isAsteriskDisplayed());
+#else
   uint8_t view = g_eeGeneral.view;
   uint8_t view_base = view & 0x0f;
 
@@ -631,5 +635,6 @@ void menuMainView(event_t event)
   if (view_base != VIEW_CHAN_MONITOR && rtcIsValid()) {
     drawRtcTime(CLOCK_X, CLOCK_Y, LEFT|TIMEBLINK);
   }
+#endif
 #endif
 }

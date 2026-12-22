@@ -17,75 +17,36 @@ include_directories(${STM32_DRIVER_DIR})
 
 if(NOT NATIVE_BUILD)
   
-  # STM32 USB Device library
-  set(STM32USB_DIR ${THIRDPARTY_DIR}/STM32_USB_Device_Library)
-
-  add_library(stm32usb OBJECT EXCLUDE_FROM_ALL
-    ${STM32USB_DIR}/Core/Src/usbd_core.c
-    ${STM32USB_DIR}/Core/Src/usbd_ctlreq.c
-    ${STM32USB_DIR}/Core/Src/usbd_ioreq.c
-    ${STM32USB_DIR}/Class/CDC/Src/usbd_cdc.c
-    ${STM32USB_DIR}/Class/DFU/Src/usbd_dfu.c
-    ${STM32USB_DIR}/Class/MSC/Src/usbd_msc_data.c
-    ${STM32USB_DIR}/Class/MSC/Src/usbd_msc_scsi.c
-    ${STM32USB_DIR}/Class/MSC/Src/usbd_msc_bot.c
-    ${STM32USB_DIR}/Class/MSC/Src/usbd_msc.c
-  )
-
-  target_include_directories(stm32usb PRIVATE
-    ${STM32USB_DIR}/Core/Inc
-    ${STM32USB_DIR}/Class/CDC/Inc
-    ${STM32USB_DIR}/Class/DFU/Inc
-    ${STM32USB_DIR}/Class/HID/Inc
-    ${STM32USB_DIR}/Class/MSC/Inc)
-
-  target_include_directories(board_bl PRIVATE
-    ${STM32USB_DIR}/Core/Inc
-    ${STM32USB_DIR}/Class/DFU/Inc)
-
-  set(FIRMWARE_SRC ${FIRMWARE_SRC} $<TARGET_OBJECTS:stm32usb>)
-  set(BOOTLOADER_SRC ${BOOTLOADER_SRC} $<TARGET_OBJECTS:stm32usb>)
-
-  # Bootloader USB devices
-  add_library(stm32usb_device_bl OBJECT EXCLUDE_FROM_ALL    
-    ${STM32_DRIVER_DIR}/usbd_conf.c
-    ${STM32_DRIVER_DIR}/usbd_desc.c
-    ${STM32_DRIVER_DIR}/usbd_storage_msd.cpp
-    ${STM32_DRIVER_DIR}/usb_driver.cpp
-  )
-
-  target_compile_options(stm32usb_device_bl PRIVATE -DBOOT)
-  target_include_directories(stm32usb_device_bl PRIVATE
-    ${STM32USB_DIR}/Core/Inc
-    ${STM32USB_DIR}/Class/CDC/Inc
-    ${STM32USB_DIR}/Class/DFU/Inc
-    ${STM32USB_DIR}/Class/HID/Inc
-    ${STM32USB_DIR}/Class/MSC/Inc)
-
-  set(BOOTLOADER_SRC ${BOOTLOADER_SRC} $<TARGET_OBJECTS:stm32usb_device_bl>)
-
-  # Firmware USB devices
-  add_library(stm32usb_device_fw OBJECT EXCLUDE_FROM_ALL
-    ${STM32_DRIVER_DIR}/usbd_conf.c
-    ${STM32_DRIVER_DIR}/usbd_desc.c
-    ${STM32_DRIVER_DIR}/usb_driver.cpp
-    ${STM32_DRIVER_DIR}/usbd_storage_msd.cpp
-    ${STM32_DRIVER_DIR}/usbd_cdc.cpp
-    ${STM32_DRIVER_DIR}/usbd_hid_joystick.c
-  )
-
-  if(DEBUG OR CLI OR USB_SERIAL)
-    target_compile_options(stm32usb_device_fw PRIVATE -DUSB_SERIAL)
+  # USB device stack: only the Pocket driver has been ported to TinyUSB
+  if(NOT PCBREV STREQUAL POCKET)
+    message(FATAL_ERROR "This branch supports USB on the RadioMaster Pocket only")
   endif()
 
-  target_include_directories(stm32usb_device_fw PRIVATE
-    ${STM32USB_DIR}/Core/Inc
-    ${STM32USB_DIR}/Class/CDC/Inc
-    ${STM32USB_DIR}/Class/DFU/Inc
-    ${STM32USB_DIR}/Class/HID/Inc
-    ${STM32USB_DIR}/Class/MSC/Inc)
+  set(TINYUSB_DIR ${THIRDPARTY_DIR}/tinyusb/src)
+  set(TINYUSB_SRC
+    ${TINYUSB_DIR}/tusb.c
+    ${TINYUSB_DIR}/common/tusb_fifo.c
+    ${TINYUSB_DIR}/device/usbd.c
+    ${TINYUSB_DIR}/class/cdc/cdc_device.c
+    ${TINYUSB_DIR}/class/hid/hid_device.c
+    ${TINYUSB_DIR}/class/msc/msc_device.c
+    ${TINYUSB_DIR}/portable/synopsys/dwc2/dcd_dwc2.c
+    ${TINYUSB_DIR}/portable/synopsys/dwc2/dwc2_common.c
+    ${STM32_DRIVER_DIR}/usb_driver.cpp
+  )
 
-  set(FIRMWARE_SRC ${FIRMWARE_SRC} $<TARGET_OBJECTS:stm32usb_device_fw>)
+  # Bootloader: mass storage only, see tusb_config.h
+  add_library(tinyusb_bl OBJECT EXCLUDE_FROM_ALL ${TINYUSB_SRC})
+  target_compile_options(tinyusb_bl PRIVATE -DBOOT)
+  target_include_directories(tinyusb_bl PRIVATE ${TINYUSB_DIR})
+  set(BOOTLOADER_SRC ${BOOTLOADER_SRC} $<TARGET_OBJECTS:tinyusb_bl>)
+
+  add_library(tinyusb_fw OBJECT EXCLUDE_FROM_ALL ${TINYUSB_SRC})
+  if(DEBUG OR CLI OR USB_SERIAL)
+    target_compile_options(tinyusb_fw PRIVATE -DUSB_SERIAL)
+  endif()
+  target_include_directories(tinyusb_fw PRIVATE ${TINYUSB_DIR})
+  set(FIRMWARE_SRC ${FIRMWARE_SRC} $<TARGET_OBJECTS:tinyusb_fw>)
 
   # HAL/LL based driver library
   add_library(stm32_drivers OBJECT EXCLUDE_FROM_ALL

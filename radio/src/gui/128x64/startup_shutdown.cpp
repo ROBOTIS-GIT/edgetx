@@ -1,5 +1,6 @@
 /*
  * Copyright (C) EdgeTX
+ * Modified by ROBOTIS for AI Sapiens K1 on 2026-12-21.
  *
  * Based on code named
  *   opentx - https://github.com/opentx/opentx
@@ -39,12 +40,18 @@ constexpr uint8_t steps = NUM_FUNCTIONS_SWITCHES - 2; //Exclude SA and SD
 constexpr uint8_t steps = NUM_FUNCTIONS_SWITCHES;
 #endif
 
+#if defined(K1_POCKET)
+void drawK1BootName()
+{
+  lcdDrawText(LCD_W / 2, LCD_H / 2 - FH, "k1-" K1_BOOT_NAME,
+              MIDSIZE | CENTERED);
+}
+#endif
+
 void drawStartupAnimation(uint32_t duration, uint32_t totalDuration)
 {
   if (totalDuration == 0)
     return;
-
-  uint8_t index = limit<uint8_t>(0, duration / (totalDuration / 5), 4);
 
   lcdRefreshWait();
   lcdClear();
@@ -69,11 +76,16 @@ void drawStartupAnimation(uint32_t duration, uint32_t totalDuration)
   }
 #endif
 
+#if defined(K1_POCKET)
+  drawK1BootName();
+#else
+  uint8_t index = limit<uint8_t>(0, duration / (totalDuration / 5), 4);
   for (uint8_t i = 0; i < 4; i++) {
     if (index > i) {
       lcdDrawFilledRect(LCD_W / 2 - 18 + 10 * i, LCD_H / 2 - 3, 6, 6, SOLID, 0);
     }
   }
+#endif
 
   lcdRefresh();
   lcdRefreshWait();

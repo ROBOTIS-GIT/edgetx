@@ -1,5 +1,6 @@
 /*
  * Copyright (C) EdgeTX
+ * Modified by ROBOTIS for AI Sapiens K1 on 2026-12-21.
  *
  * Based on code named
  *   opentx - https://github.com/opentx/opentx
@@ -42,6 +43,10 @@ void drawFlightMode(coord_t x, coord_t y, int8_t idx, LcdFlags att = 0);
 
 void drawStartupAnimation(uint32_t duration, uint32_t totalDuration);
 void drawShutdownAnimation(uint32_t duration, uint32_t totalDuration, const char * message);
+#if defined(K1_POCKET)
+void drawK1BootName();
+void menuK1MainView(event_t event, bool showAsterisk);
+#endif
 void drawSleepBitmap();
 void drawFatalErrorScreen(const char * message);
 void runFatalErrorScreen(const char * message);

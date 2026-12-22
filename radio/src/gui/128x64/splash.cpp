@@ -1,5 +1,6 @@
 /*
  * Copyright (C) EdgeTX
+ * Modified by ROBOTIS for AI Sapiens K1 on 2026-12-21.
  *
  * Based on code named
  *   opentx - https://github.com/opentx/opentx
@@ -23,7 +24,11 @@
 
 const unsigned char splashdata[]  = {
   'S','P','S',0,
+#if defined(K1_POCKET)
+  #include "bitmaps/128x64/k1_splash.lbm"
+#else
   #include "bitmaps/128x64/splash.lbm"
+#endif
   'S','P','E',0 };
 
 const unsigned char * const splash_lbm = splashdata+4;
