@@ -545,7 +545,6 @@ void perMain()
   DEBUG_TIMER_START(debugTimerPerMain1);
 
   checkSpeakerVolume();
-  k1SaveStop();
 
   if (!usbPlugged() || (getSelectedUsbMode() == USB_UNSELECTED_MODE)) {
     checkStorageUpdate();

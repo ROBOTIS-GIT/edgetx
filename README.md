@@ -51,6 +51,7 @@ Replace `SNPR50A0000` with the serial number of your transmitter. The output is 
 ## Safety
 
 - The stop request is not an independent safety device. Always keep the physical e-stop of the robot within reach.
+- Turning on the transmitter releases its own stop request, even if you set it before you turned the transmitter off. The physical e-stop of the robot stays active.
 - The transmitter saves the last stop request on the SD card and sends it again after a power cycle. Without a saved stop, CH12 stays at 1500 us, which neither sets nor clears a stop.
 - If the robot controller restarts, it forgets the transmitter stop until the link returns.
 - Disconnect the drive power of the robot before you update, restart or test the transmitter.

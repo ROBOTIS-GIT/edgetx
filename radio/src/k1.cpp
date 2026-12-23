@@ -1,6 +1,6 @@
 /*
  * Copyright (C) 2026 ROBOTIS CO., LTD.
- * Modified by ROBOTIS for AI Sapiens K1 on 2026-12-21 and 2026-12-22.
+ * Modified by ROBOTIS for AI Sapiens K1 on 2026-12-21.
  * SPDX-License-Identifier: GPL-2.0-only
  * Author: Eunsung Kim
  *
@@ -17,8 +17,6 @@
 #include "audio.h"
 #include "edgetx.h"
 #include "globals.h"
-#include "hal/abnormal_reboot.h"
-#include "sdcard.h"
 #include "telemetry/crossfire.h"
 
 #if defined(GUI) && !defined(COLORLCD)
@@ -33,10 +31,6 @@ constexpr uint8_t K1_TRIM_HINT_INPUTS = 8;
 
 constexpr int16_t K1_ACTIVE_US = 2000;
 constexpr int16_t K1_INACTIVE_US = 1000;
-// Between the HAT's 1200/1800 us thresholds: neither sets nor releases a stop.
-constexpr int16_t K1_NEUTRAL_US = 1500;
-constexpr char K1_STOP_PATH[] = RADIO_PATH "/k1-estop.txt";
-constexpr tmr10ms_t K1_SAVE_RETRY_TICKS = 100;  // 1s
 constexpr char K1_ACTIVATE_SOUND[] = "/SOUNDS/en/k1activ_woman.wav";
 constexpr char K1_DEACTIVATE_SOUND[] = "/SOUNDS/en/k1deact_woman.wav";
 
@@ -58,7 +52,6 @@ enum class K1Overlay : uint8_t {
 
 struct K1State {
   bool active = false;
-  bool neutral = true;  // until the first gesture after boot
   bool comboWasDown = false;
   bool holdLatched = false;
   bool holdDeactivating = false;
@@ -69,7 +62,6 @@ struct K1State {
 };
 
 K1State state;
-bool savedStop = false;
 
 constexpr struct {
   uint8_t percent;
@@ -175,7 +167,6 @@ void k1UpdateState()
 
     if (state.holdTicks >= k1HoldTarget()) {
       state.holdLatched = true;
-      state.neutral = false;
 
       if (state.holdDeactivating) {
         state.active = false;
@@ -357,54 +348,6 @@ void k1CheckBatteryAlarm()
 #endif
 }
 
-// Call once at boot, before the mixer starts. Only an explicit saved stop is
-// restored; anything else stays neutral so that the HAT keeps its own state.
-void k1Init()
-{
-  state = K1State();
-
-  FIL file;
-  char value = 0;
-  UINT count = 0;
-  if (f_open(&file, K1_STOP_PATH, FA_READ) == FR_OK) {
-    if (f_read(&file, &value, 1, &count) != FR_OK || count != 1) {
-      value = 0;
-    }
-    f_close(&file);
-  }
-  savedStop = state.active = value == '1';
-}
-
-// UI task only: the mixer has already sent the request and never waits for SD.
-void k1SaveStop()
-{
-  static bool failed = false;
-  static tmr10ms_t failedAt = 0;
-
-  const bool active = state.active;
-  if (active == savedStop || !sdMounted() || UNEXPECTED_SHUTDOWN() ||
-      (failed && (tmr10ms_t)(get_tmr10ms() - failedAt) < K1_SAVE_RETRY_TICKS)) {
-    return;
-  }
-
-  // An interrupted write leaves an empty file, which boots neutral.
-  FIL file;
-  UINT count = 0;
-  bool ok = f_open(&file, K1_STOP_PATH, FA_CREATE_ALWAYS | FA_WRITE) == FR_OK;
-  if (ok) {
-    ok = f_write(&file, active ? "1" : "0", 1, &count) == FR_OK && count == 1;
-    ok = f_close(&file) == FR_OK && ok;
-  }
-
-  failed = !ok;
-  if (ok) {
-    savedStop = active;
-  }
-  else {
-    failedAt = get_tmr10ms();
-  }
-}
-
 void k1Wakeup(bool tick10ms)
 {
   if (tick10ms) {
@@ -428,9 +371,7 @@ bool k1OverlayVisible()
 
 int16_t k1ChannelValue()
 {
-  const int16_t targetUs = state.active    ? K1_ACTIVE_US
-                           : state.neutral ? K1_NEUTRAL_US
-                                           : K1_INACTIVE_US;
+  const int16_t targetUs = state.active ? K1_ACTIVE_US : K1_INACTIVE_US;
   return 2 * (targetUs - PPM_CH_CENTER(K1_CHANNEL));
 }
 

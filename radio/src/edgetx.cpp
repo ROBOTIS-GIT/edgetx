@@ -30,7 +30,6 @@
 #endif
 
 #include "edgetx.h"
-#include "k1.h"
 #include "io/frsky_firmware_update.h"
 #include "hal/adc_driver.h"
 #include "hal/switch_driver.h"
@@ -1151,7 +1150,6 @@ void edgeTxClose(uint8_t shutdown)
 
   logsClose();
 
-  k1SaveStop();
   storageFlushCurrentModel();
 
   if (sessionTimer > 0) {
@@ -1557,7 +1555,6 @@ void edgeTxInit()
 #else
   storageReadAll();
 #endif
-  k1Init();
 
 #if defined(GUI) && !defined(COLORLCD) && defined(STARTUP_ANIMATION)
   // Re-apply in case the early radio settings read failed

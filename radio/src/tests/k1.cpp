@@ -27,7 +27,6 @@
 
 extern ::testing::AssertionResult __luaExecStr(const char *);
 void guiMain(event_t);
-void perMain();
 uint8_t createCrossfireChannelsFrame(uint8_t, uint8_t *, int16_t *);
 
 namespace {
@@ -51,24 +50,6 @@ class PocketK1 : public EdgeTxTest
     EdgeTxTest::SetUp();
     // The main menu caches the mode table on first use.
     if (sd && *sd) simuFatfsSetPaths(sd, nullptr);
-    k1Init();
-  }
-
-  void mainLoop()
-  {
-    // The real main menu would cache the scratch card's missing mode table.
-    menuHandlers[menuLevel] = [](event_t) {};
-    perMain();
-  }
-
-  // Writable SD root without a saved stop.
-  std::filesystem::path scratchSd()
-  {
-    const auto root = std::filesystem::path(TESTS_BUILD_PATH) / "k1-stop-scratch";
-    std::filesystem::remove_all(root);
-    std::filesystem::create_directories(root / "RADIO");
-    simuFatfsSetPaths(root.string().c_str(), nullptr);
-    return root;
   }
 
   void TearDown() override
@@ -86,15 +67,14 @@ class PocketK1 : public EdgeTxTest
   }
 };
 
-TEST_F(PocketK1, StopIsIndependentOfGV2)
+TEST_F(PocketK1, StopIsVolatileAndIndependentOfGV2)
 {
   GVAR_VALUE(1, 0) = 100;
   evalMixes(1);
   EXPECT_FALSE(k1IsActive());
   EXPECT_FALSE(k1DrawOverlay());
-  // Neutral: a rebooted radio must not ask the HAT to release a stop.
-  EXPECT_EQ(0, channelOutputs[11]);
-  EXPECT_EQ(0, ex_chans[11]);
+  EXPECT_EQ(-1000, channelOutputs[11]);
+  EXPECT_EQ(-1000, ex_chans[11]);
   EXPECT_TRUE(__luaExecStr("assert(type(getK1EstopState) == 'function' and "
                            "getK1EstopState() == false)"));
 
@@ -123,66 +103,6 @@ TEST_F(PocketK1, StopIsIndependentOfGV2)
   EXPECT_FALSE(k1IsActive());
   outwardTrims(false, 51);
   EXPECT_FALSE(k1DrawOverlay());
-}
-
-TEST_F(PocketK1, StopSurvivesPowerCycle)
-{
-  const auto file = scratchSd() / "RADIO/k1-estop.txt";
-  outwardTrims(true, 51);
-  outwardTrims(false, 1);
-  ASSERT_TRUE(k1IsActive());
-  mainLoop();
-  k1Init();
-  EXPECT_TRUE(k1IsActive());
-  evalMixes(1);
-  EXPECT_EQ(1000, channelOutputs[11]);
-  EXPECT_EQ(1000, ex_chans[11]);
-  EXPECT_TRUE(k1DrawOverlay());
-  EXPECT_TRUE(__luaExecStr("assert(getK1EstopState() == true)"));
-
-  // An unchanged state must not wear the card.
-  std::filesystem::remove(file);
-  mainLoop();
-  EXPECT_FALSE(std::filesystem::exists(file));
-
-  outwardTrims(true, 301);
-  outwardTrims(false, 1);
-  EXPECT_EQ(-1000, channelOutputs[11]);
-  mainLoop();
-  k1Init();
-  evalMixes(1);
-  EXPECT_FALSE(k1IsActive());
-  EXPECT_EQ(0, channelOutputs[11]);
-}
-
-TEST_F(PocketK1, UnreadableSavedStopBootsNeutral)
-{
-  const auto file = scratchSd() / "RADIO/k1-estop.txt";
-  for (const char *text : {"", "0", "x", "\xff"}) {
-    SCOPED_TRACE(text);
-    std::ofstream(file, std::ios::binary) << text;
-    k1Init();
-    evalMixes(1);
-    EXPECT_FALSE(k1IsActive());
-    EXPECT_EQ(0, channelOutputs[11]);
-  }
-}
-
-TEST_F(PocketK1, FailedSaveKeepsStoppingAndRetries)
-{
-  const auto radio = scratchSd() / "RADIO";
-  std::filesystem::remove_all(radio);
-  outwardTrims(true, 51);
-  outwardTrims(false, 1);
-  mainLoop();
-  EXPECT_EQ(1000, channelOutputs[11]);
-  std::filesystem::create_directories(radio);
-  mainLoop();  // Too soon: a broken card must not stall every UI cycle.
-  EXPECT_FALSE(std::filesystem::exists(radio / "k1-estop.txt"));
-  g_tmr10ms += 100;
-  mainLoop();
-  k1Init();
-  EXPECT_TRUE(k1IsActive());
 }
 
 TEST_F(PocketK1, CustomBuildIdentification)
@@ -356,18 +276,17 @@ TEST_F(PocketK1, PackageModelAndAllSelectors)
   GVAR_VALUE(1, 0) = 100;
   menuK1MainView(EVT_ENTRY, false);
   menuK1MainView(EVT_KEY_BREAK(KEY_ENTER), false);
-  // Boot, stopped, released.
-  for (int ch12 : {0, 1000, -1000}) {
-    if (ch12) {
-      GVAR_VALUE(1, 0) = -ch12 / 10;
-      outwardTrims(true, ch12 > 0 ? 51 : 301);
+  for (int active = 0; active < 2; ++active) {
+    if (active) {
+      GVAR_VALUE(1, 0) = -100;
+      outwardTrims(true, 51);
       outwardTrims(false, 1);
     }
     for (int slot = 0; slot < 200; ++slot) {
       SCOPED_TRACE(slot);
       ASSERT_EQ(slot - 100, GVAR_VALUE(0, 0));
       evalMixes(1);
-      EXPECT_EQ(ch12, channelOutputs[11]);
+      EXPECT_EQ(active ? 1000 : -1000, channelOutputs[11]);
       EXPECT_NEAR((slot - 100) * 10.24, channelOutputs[10], 1);
       auto hid = usbReport();
       ASSERT_GE(hid.size, 18);
