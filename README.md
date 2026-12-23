@@ -26,7 +26,7 @@ To learn more about EdgeTX, visit:
 
 | Feature | Control or display | Output |
 | --- | --- | --- |
-| Emergency stop request | Push both horizontal trims outward for 0.5 s. Release them, then hold for 3 s to clear. | CH12: 2000 us stop, 1000 us released, 1500 us until the first gesture |
+| Emergency stop request | Push both horizontal trims outward for 0.5 s. Release them, then hold for 3 s to clear. | CH12: 2000 us stop, 1000 us released (sent at startup) |
 | Motion selection | Press the roller to edit, then turn it. 200 slots, named in `RADIO/k1-modes.txt`. | CH11: `1000 + 5 * slot` us |
 | Requested mode | SC and SB. The main screen shows Damping, ReadyPose, Locomotion or the selected motion. | CH6, CH7 |
 | Robot status | Battery and link state on the main screen and the TELE pages | - |
@@ -52,8 +52,7 @@ Replace `SNPR50A0000` with the serial number of your transmitter. The output is 
 
 - The stop request is not an independent safety device. Always keep the physical e-stop of the robot within reach.
 - Turning on the transmitter releases its own stop request, even if you set it before you turned the transmitter off. The physical e-stop of the robot stays active.
-- The transmitter saves the last stop request on the SD card and sends it again after a power cycle. Without a saved stop, CH12 stays at 1500 us, which neither sets nor clears a stop.
-- If the robot controller restarts, it forgets the transmitter stop until the link returns.
+- If the robot loses power, it can forget the transmitter stop until the link returns.
 - Disconnect the drive power of the robot before you update, restart or test the transmitter.
 
 ## Support
